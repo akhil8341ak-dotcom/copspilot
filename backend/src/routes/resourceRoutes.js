@@ -5,12 +5,12 @@ const {
   updateResourceStatus,
   createResource,
 } = require('../controllers/resourceController');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, authorize } = require('../middleware/authMiddleware');
 
 router.use(protect);
 
-router.get('/', getResources);
-router.post('/', createResource);
-router.put('/:id/status', updateResourceStatus);
+router.get('/', authorize('Administrator', 'Officer'), getResources);
+router.post('/', authorize('Administrator'), createResource);
+router.put('/:id/status', authorize('Administrator', 'Officer'), updateResourceStatus);
 
 module.exports = router;

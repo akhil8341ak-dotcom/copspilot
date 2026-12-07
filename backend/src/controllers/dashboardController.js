@@ -3,79 +3,90 @@ const Incident = require('../models/Incident');
 const Resource = require('../models/Resource');
 const Task = require('../models/Task');
 const ActivityLog = require('../models/ActivityLog');
+const { isAdminRole, isOfficerRole } = require('../middleware/authMiddleware');
 
-// @desc    Get complete command center dashboard statistics & feeds
+// @desc    Get CivicOps Bengaluru dashboard statistics & feeds (scoped by user role)
 // @route   GET /api/dashboard
 // @access  Private
 const getDashboardStats = async (req, res, next) => {
   try {
-    // If DB is still connecting/seeding, return immediate command center initial state
+    // If DB is still connecting/seeding, return immediate initial state
     if (mongoose.connection.readyState !== 1) {
       return res.json({
         kpis: {
-          totalIncidents: 3,
-          criticalIncidents: 1,
-          resourcesAssigned: 2,
-          resourcesTotal: 6,
-          activeWorkflows: 2,
+          totalIncidents: 0,
+          criticalIncidents: 0,
+          resourcesAssigned: 0,
+          resourcesTotal: 0,
+          activeWorkflows: 0,
         },
         distributions: {
-          severity: { Critical: 1, High: 1, Moderate: 1, Low: 0 },
-          status: { Open: 1, InProgress: 1, Resolved: 1 },
+          severity: { Critical: 0, High: 0, Moderate: 0, Low: 0 },
+          status: { Open: 0, Assigned: 0, InProgress: 0, Resolved: 0 },
         },
-        criticalAlerts: [
-          {
-            _id: 'seed1',
-            title: 'High-Altitude Flash Flood in Sector 9',
-            location: 'Sector 9 - Water Intake Facility',
-            severity: 'Critical',
-            status: 'In Progress',
-            summary: 'Rapid water level rise cutoff access road to Sector 9 intake station with personnel trapped on upper deck.',
-          },
-        ],
-        recentActivity: [
-          {
-            _id: 'act1',
-            action: 'AI Analysis Complete',
-            description: 'AI classified incident as Critical severity. Task created & Heavy Rescue Unit assigned.',
-            timestamp: new Date().toISOString(),
-          },
-        ],
+        criticalAlerts: [],
+        recentActivity: [],
       });
     }
 
-    const totalIncidents = await Incident.countDocuments();
-    const criticalIncidents = await Incident.countDocuments({ severity: 'Critical', status: { $ne: 'Resolved' } });
+    const isAdmin = isAdminRole(req.user.role);
+    const scopeFilter = isAdmin
+      ? {}
+      : isOfficerRole(req.user.role)
+      ? { $or: [{ assignedTo: req.user._id }, { createdBy: req.user._id }] }
+      : { createdBy: req.user._id };
+
+    const scopedIds = isAdmin
+      ? null
+      : (await Incident.find(scopeFilter).select('_id')).map((doc) => doc._id);
+
+    const totalIncidents = await Incident.countDocuments(scopeFilter);
+    const criticalIncidents = await Incident.countDocuments({
+      ...scopeFilter,
+      severity: 'Critical',
+      status: { $ne: 'Resolved' },
+    });
 
     const totalResources = await Resource.countDocuments();
     const assignedResources = await Resource.countDocuments({ status: 'Assigned' });
 
-    const activeWorkflows = await Task.countDocuments({ status: { $ne: 'Completed' } });
+    const taskFilter = isAdmin
+      ? { status: { $ne: 'Completed' } }
+      : { incidentId: { $in: scopedIds }, status: { $ne: 'Completed' } };
+    const activeWorkflows = await Task.countDocuments(taskFilter);
 
     // Distributions
     const severityCounts = {
-      Critical: await Incident.countDocuments({ severity: 'Critical' }),
-      High: await Incident.countDocuments({ severity: 'High' }),
-      Moderate: await Incident.countDocuments({ severity: 'Moderate' }),
-      Low: await Incident.countDocuments({ severity: 'Low' }),
+      Critical: await Incident.countDocuments({ ...scopeFilter, severity: 'Critical' }),
+      High: await Incident.countDocuments({ ...scopeFilter, severity: 'High' }),
+      Moderate: await Incident.countDocuments({ ...scopeFilter, severity: 'Moderate' }),
+      Low: await Incident.countDocuments({ ...scopeFilter, severity: 'Low' }),
     };
 
     const statusCounts = {
-      Open: await Incident.countDocuments({ status: 'Open' }),
-      InProgress: await Incident.countDocuments({ status: 'In Progress' }),
-      Resolved: await Incident.countDocuments({ status: 'Resolved' }),
+      Open: await Incident.countDocuments({ ...scopeFilter, status: 'Open' }),
+      Assigned: await Incident.countDocuments({
+        ...scopeFilter,
+        status: 'Open',
+        assignedTo: { $ne: null },
+      }),
+      InProgress: await Incident.countDocuments({ ...scopeFilter, status: 'In Progress' }),
+      Resolved: await Incident.countDocuments({ ...scopeFilter, status: 'Resolved' }),
     };
 
-    // Critical Alerts Feed (Active Critical & High Incidents)
+    // Priority Alerts Feed (Active Critical & High Complaints)
     const criticalAlerts = await Incident.find({
+      ...scopeFilter,
       severity: { $in: ['Critical', 'High'] },
       status: { $ne: 'Resolved' },
     })
+      .populate('assignedTo', 'name email role')
       .sort({ createdAt: -1 })
       .limit(5);
 
     // Recent Activity Feed
-    const recentActivity = await ActivityLog.find()
+    const activityFilter = isAdmin ? {} : { incidentId: { $in: scopedIds } };
+    const recentActivity = await ActivityLog.find(activityFilter)
       .populate('incidentId', 'title severity')
       .sort({ timestamp: -1 })
       .limit(8);

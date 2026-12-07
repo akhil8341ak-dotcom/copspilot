@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../services/api';
+import { AuthContext } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import PriorityBadge from '../components/PriorityBadge';
 import { AlertTriangle, Search, Filter, PlusCircle, ArrowRight, MapPin, Users, Calendar } from 'lucide-react';
 
 const Incidents = () => {
+  const { isCitizen, isOfficer } = useContext(AuthContext);
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('All');
@@ -39,10 +41,14 @@ const Incidents = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/60 pb-5">
         <div>
           <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2 font-mono">
-            INCIDENTS DIRECTORY
+            {isCitizen ? 'MY CIVIC COMPLAINTS' : isOfficer ? 'ASSIGNED CIVIC COMPLAINTS' : 'CIVIC COMPLAINTS DIRECTORY'}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Active & Historical Operational Incidents Database
+            {isCitizen
+              ? 'View and track the Bengaluru civic issues you have submitted'
+              : isOfficer
+              ? 'Manage and update civic complaints assigned to you'
+              : 'Active & Historical Bengaluru Civic Complaints Database'}
           </p>
         </div>
 
@@ -51,7 +57,7 @@ const Incidents = () => {
           className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2 self-start sm:self-auto"
         >
           <PlusCircle className="w-4 h-4" />
-          Report Incident
+          Report Civic Complaint
         </Link>
       </div>
 
@@ -80,7 +86,7 @@ const Incidents = () => {
               className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500 font-mono"
             >
               <option value="All">All Statuses</option>
-              <option value="Open">Open</option>
+              <option value="Open">Submitted / Assigned</option>
               <option value="In Progress">In Progress</option>
               <option value="Resolved">Resolved</option>
             </select>
@@ -103,17 +109,17 @@ const Incidents = () => {
         </div>
       </div>
 
-      {/* Incidents Directory Table / List */}
+      {/* Civic Complaints List */}
       {loading ? (
         <div className="py-16 text-center text-cyan-400 font-mono text-xs">
-          Loading operational incidents directory...
+          Loading civic complaints directory...
         </div>
       ) : incidents.length === 0 ? (
         <div className="glass-panel p-12 text-center rounded-2xl border border-slate-800 space-y-3">
           <AlertTriangle className="w-10 h-10 text-slate-600 mx-auto" />
-          <h3 className="text-base font-bold text-slate-300">No Incidents Found</h3>
+          <h3 className="text-base font-bold text-slate-300">No Civic Complaints Found</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            No operational incidents match your current search or filter criteria.
+            No civic complaints match your current role scope, search, or filter criteria.
           </p>
         </div>
       ) : (
@@ -126,9 +132,9 @@ const Incidents = () => {
               <div className="space-y-2 max-w-3xl">
                 <div className="flex items-center gap-2 flex-wrap">
                   <PriorityBadge level={incident.severity} />
-                  <StatusBadge status={incident.status} />
+                  <StatusBadge status={incident.status} assignedTo={incident.assignedTo} />
                   <span className="text-xs font-mono text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/40">
-                    {incident.category || 'General'}
+                    {incident.category || 'Potholes/Road Damage'}
                   </span>
                 </div>
 
@@ -145,7 +151,7 @@ const Incidents = () => {
                   </span>
                   <span className="flex items-center gap-1">
                     <Users className="w-3.5 h-3.5 text-slate-400" />
-                    {incident.assignedTeam || 'Unassigned'}
+                    {incident.assignedTo?.name ? `Officer: ${incident.assignedTo.name}` : (incident.assignedTeam || 'Unassigned')}
                   </span>
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
@@ -159,7 +165,7 @@ const Incidents = () => {
                   to={`/incidents/${incident._id}`}
                   className="px-4 py-2 rounded-xl bg-cyan-950 hover:bg-cyan-900 border border-cyan-800 text-cyan-300 text-xs font-bold transition-all flex items-center gap-1.5"
                 >
-                  Inspect Details <ArrowRight className="w-3.5 h-3.5" />
+                  View Complaint <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>

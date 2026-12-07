@@ -7,152 +7,197 @@ const ActivityLog = require('../models/ActivityLog');
 
 async function seedData() {
   try {
-    const userCount = await User.countDocuments();
-    let managerUser, officerUser;
+    console.log('🌱 Verifying CivicOps Bengaluru seed data...');
+    const hashedPassword = await bcrypt.hash('password123', 10);
 
-    if (userCount === 0) {
-      console.log('🌱 Seeding initial user accounts...');
-      const hashedPassword = await bcrypt.hash('password123', 10);
-
-      managerUser = await User.create({
-        name: 'Commander Sarah Jenkins',
-        email: 'manager@opspilot.ai',
+    let adminUser = await User.findOne({ email: 'admin@civicops.in' });
+    if (!adminUser) {
+      adminUser = await User.create({
+        name: 'Ananya Rao (BBMP Admin)',
+        email: 'admin@civicops.in',
         password: hashedPassword,
-        role: 'Operations Manager',
+        role: 'Administrator',
       });
-
-      officerUser = await User.create({
-        name: 'Officer Alex Rivera',
-        email: 'officer@opspilot.ai',
-        password: hashedPassword,
-        role: 'Field Officer',
-      });
-
-      console.log('✅ Users seeded: manager@opspilot.ai & officer@opspilot.ai');
-    } else {
-      managerUser = await User.findOne({ email: 'manager@opspilot.ai' });
-      officerUser = await User.findOne({ email: 'officer@opspilot.ai' });
     }
+
+    let officerUser = await User.findOne({ email: 'officer@civicops.in' });
+    if (!officerUser) {
+      officerUser = await User.create({
+        name: 'Vikram Gowda (Ward Officer)',
+        email: 'officer@civicops.in',
+        password: hashedPassword,
+        role: 'Officer',
+      });
+    }
+
+    let citizenUser = await User.findOne({ email: 'citizen@civicops.in' });
+    if (!citizenUser) {
+      citizenUser = await User.create({
+        name: 'Karthik Nair (Resident)',
+        email: 'citizen@civicops.in',
+        password: hashedPassword,
+        role: 'Citizen',
+      });
+    }
+
+    console.log('✅ CivicOps Bengaluru users ready: admin@civicops.in, officer@civicops.in, citizen@civicops.in');
 
     const resourceCount = await Resource.countDocuments();
     if (resourceCount === 0) {
-      console.log('🌱 Seeding operational resources...');
+      console.log('🌱 Seeding Bengaluru municipal response units...');
       await Resource.insertMany([
-        { name: 'Response Team Alpha', type: 'Ground Response', status: 'Available' },
-        { name: 'Emergency Medical Unit 1', type: 'Medical', status: 'Available' },
-        { name: 'All-Terrain Transport Vehicle', type: 'Transport', status: 'Available' },
-        { name: 'Rapid Communications Unit', type: 'Telecom', status: 'Available' },
-        { name: 'Heavy Rescue Equipment Unit', type: 'Rescue', status: 'Available' },
-        { name: 'Aerial Drone Recon Squad', type: 'Surveillance', status: 'Maintenance' },
+        { name: 'BBMP Road Repair Crew', type: 'Road Maintenance', status: 'Available' },
+        { name: 'SWM Waste Clearance Unit', type: 'Sanitation', status: 'Available' },
+        { name: 'BWSSB Water Maintenance Team', type: 'Water Supply', status: 'Available' },
+        { name: 'BESCOM Streetlight Squad', type: 'Electrical', status: 'Available' },
+        { name: 'BBMP Stormwater Drain Unit', type: 'Drainage', status: 'Available' },
+        { name: 'Mobile Civic Inspection Van', type: 'Inspection', status: 'Maintenance' },
       ]);
-      console.log('✅ 6 Default operational resources seeded.');
+      console.log('✅ 6 Bengaluru municipal units seeded.');
     }
 
     const incidentCount = await Incident.countDocuments();
-    if (incidentCount === 0 && managerUser) {
-      console.log('🌱 Seeding initial command center incidents...');
+    if (incidentCount === 0 && citizenUser && officerUser) {
+      console.log('🌱 Seeding initial Bengaluru civic complaints...');
 
-      // Incident 1: Critical
+      // Complaint 1: Critical Drainage (In Progress, Assigned to Officer)
       const inc1 = await Incident.create({
-        title: 'High-Altitude Flash Flood in Sector 9',
-        description: 'Sudden flash flood damaged perimeter fencing and isolated 3 field researchers near water intake station.',
-        location: 'Sector 9 - Water Intake Facility',
-        type: 'Environmental / Emergency',
-        category: 'Environmental',
+        title: 'Severe Stormwater Drain Overflow on Outer Ring Road',
+        description: 'Blocked stormwater culvert near Ecospace has caused knee-deep waterlogging across two service lanes during evening peak traffic.',
+        location: 'Bellandur - Outer Ring Road (Ecospace Junction)',
+        type: 'Drainage Problems',
+        category: 'Drainage Problems',
         severity: 'Critical',
         priority: 'High',
-        summary: 'Rapid water level rise cutoff access road to Sector 9 intake station with personnel trapped on upper deck.',
-        impact: 'High immediate risk of structural collapse and hypothermia to stranded personnel.',
-        recommendedAction: '1. Dispatch Aerial Drone Recon Squad to confirm exact grid coordinates.\n2. Mobilize Heavy Rescue Unit for water extraction.',
-        requiredResources: ['Heavy Rescue Equipment Unit', 'Aerial Drone Recon Squad'],
-        assignedTeam: 'Heavy Rescue Equipment Unit',
-        estimatedResponseTime: '20 minutes',
+        summary: 'Choked stormwater drain causing severe waterlogging and major traffic bottleneck along Outer Ring Road.',
+        impact: 'High risk of two-wheeler skidding, stalled buses, and flooding of adjacent pedestrian pathways.',
+        recommendedAction: '1. Dispatch BBMP Stormwater Drain Unit with desilting jetting truck.\n2. Clear culvert silt and open emergency runoff channel.',
+        requiredResources: ['BBMP Stormwater Drain Unit'],
+        assignedTeam: 'BBMP Stormwater Drain Unit',
+        estimatedResponseTime: '35 minutes',
         status: 'In Progress',
-        createdBy: managerUser._id,
+        createdBy: citizenUser._id,
+        assignedTo: officerUser._id,
       });
 
       await Task.create({
         incidentId: inc1._id,
-        title: 'Execute Aerial Grid Recon & Deploy Rescue Line',
-        assignedTeam: 'Heavy Rescue Equipment Unit',
+        title: 'Desilt Bellandur Culvert & Clear Waterlogging',
+        assignedTeam: 'BBMP Stormwater Drain Unit',
         status: 'In Progress',
         priority: 'High',
       });
 
       await ActivityLog.create({
         incidentId: inc1._id,
-        action: 'AI Analysis Complete',
-        description: 'AI classified incident as Critical severity. Task created & Heavy Rescue Unit assigned.',
+        action: 'AI Triage & Dispatch Complete',
+        description: 'Classified as Critical Drainage Problems. Assigned to Officer Vikram Gowda and BBMP Stormwater Drain Unit.',
       });
 
-      // Incident 2: High
+      // Complaint 2: High Potholes/Road Damage (Assigned to Officer, status Open)
       const inc2 = await Incident.create({
-        title: 'Main Grid Power Failure at Substation Gamma',
-        description: 'Unscheduled transformer trip caused power blackout across Sector 3 communications relay.',
-        location: 'Sector 3 - Substation Gamma',
-        type: 'Infrastructure',
-        category: 'Infrastructure',
+        title: 'Deep Pothole Cluster Near 100 Feet Road Signal',
+        description: 'Multiple water-filled potholes have formed after overnight rain near the 12th Main junction, slowing down morning commuters.',
+        location: 'Indiranagar - 100 Feet Road, 12th Main',
+        type: 'Potholes/Road Damage',
+        category: 'Potholes/Road Damage',
         severity: 'High',
         priority: 'High',
-        summary: 'Relay station lost main line power, switching to emergency battery backup with 4 hours runtime.',
-        impact: 'Tactical comms coverage down to 60% if generator fails to kick in.',
-        recommendedAction: '1. Dispatch Rapid Communications Unit for mobile repeater backup.\n2. Send electrical team to inspect circuit breakers.',
-        requiredResources: ['Rapid Communications Unit'],
-        assignedTeam: 'Rapid Communications Unit',
-        estimatedResponseTime: '15 minutes',
+        summary: 'Dangerous pothole cluster near Indiranagar 12th Main intersection creating braking hazards.',
+        impact: 'Risk of tyre blowouts, two-wheeler falls, and heavy congestion on 100 Feet Road.',
+        recommendedAction: '1. Barricade damaged carriageway.\n2. Deploy BBMP Road Repair Crew for cold-mix asphalt patching.',
+        requiredResources: ['BBMP Road Repair Crew'],
+        assignedTeam: 'BBMP Road Repair Crew',
+        estimatedResponseTime: '2 hours',
         status: 'Open',
-        createdBy: officerUser ? officerUser._id : managerUser._id,
+        createdBy: citizenUser._id,
+        assignedTo: officerUser._id,
       });
 
       await Task.create({
         incidentId: inc2._id,
-        title: 'Deploy Mobile Repeater Unit & Reset Breakers',
-        assignedTeam: 'Rapid Communications Unit',
+        title: 'Patch Potholes at Indiranagar 12th Main',
+        assignedTeam: 'BBMP Road Repair Crew',
         status: 'Pending',
         priority: 'High',
       });
 
       await ActivityLog.create({
         incidentId: inc2._id,
-        action: 'Incident Created',
-        description: 'Substation Gamma power failure logged by Field Officer. Rapid Comms reserved.',
+        action: 'Officer Assigned',
+        description: 'Complaint assigned to Ward Officer Vikram Gowda for BBMP Road Repair Crew dispatch.',
       });
 
-      // Incident 3: Resolved
+      // Complaint 3: Streetlight Failure (Submitted / Unassigned, status Open)
       const inc3 = await Incident.create({
-        title: 'Chemical Containment Spill in Warehouse B',
-        description: 'Minor hydraulic fluid leak during cargo unloading. Perimeter cleared and neutralized.',
-        location: 'Warehouse B - Dock 4',
-        type: 'Hazardous Materials',
-        category: 'Hazmat',
+        title: 'Non-Functional Streetlights Along 80 Feet Road',
+        description: 'Six consecutive LED streetlights near the Koramangala indoor stadium stretch have been dark for two nights.',
+        location: 'Koramangala 4th Block - 80 Feet Road',
+        type: 'Streetlight Failure',
+        category: 'Streetlight Failure',
         severity: 'Moderate',
         priority: 'Medium',
-        summary: 'Containment team neutralized 50L hydraulic fluid leak using absorbent polymers.',
-        impact: 'Hazard fully remediated. Dock 4 reopened for standard traffic.',
-        recommendedAction: 'Complete final environmental air sweep and close report.',
-        requiredResources: ['Response Team Alpha'],
-        assignedTeam: 'Response Team Alpha',
-        estimatedResponseTime: 'Resolved',
-        status: 'Resolved',
-        createdBy: managerUser._id,
+        summary: 'Stretch of six streetlights out near Koramangala 4th Block reducing night-time pedestrian visibility.',
+        impact: 'Poor illumination on busy pedestrian crossing and parking zone after 6:30 PM.',
+        recommendedAction: '1. Dispatch BESCOM Streetlight Squad to check feeder pillar timer and MCB.\n2. Replace faulty LED drivers.',
+        requiredResources: ['BESCOM Streetlight Squad'],
+        assignedTeam: 'BESCOM Streetlight Squad',
+        estimatedResponseTime: '3 hours',
+        status: 'Open',
+        createdBy: citizenUser._id,
+        assignedTo: null,
       });
 
       await Task.create({
         incidentId: inc3._id,
-        title: 'Apply Polymer Absorbent & Conduct Air Quality Sweep',
-        assignedTeam: 'Response Team Alpha',
-        status: 'Completed',
+        title: 'Inspect Koramangala Feeder Pillar & Restore Streetlights',
+        assignedTeam: 'BESCOM Streetlight Squad',
+        status: 'Pending',
         priority: 'Medium',
-        completedAt: new Date(),
       });
 
       await ActivityLog.create({
         incidentId: inc3._id,
-        action: 'Incident Resolved',
-        description: 'Warehouse B spill fully remediated. All resources released to Available.',
+        action: 'Complaint Submitted',
+        description: 'Citizen complaint logged for Koramangala 4th Block streetlight outage. Awaiting officer assignment.',
       });
 
-      console.log('✅ 3 Initial operational incidents seeded.');
+      // Complaint 4: Water Leakage (Resolved)
+      const inc4 = await Incident.create({
+        title: 'Main Water Pipeline Leak Near Hope Farm Signal',
+        description: 'Continuous pressurized water leak from roadside distribution main flooded footpath near Whitefield Main Road.',
+        location: 'Whitefield - Hope Farm Junction',
+        type: 'Water Leakage',
+        category: 'Water Leakage',
+        severity: 'High',
+        priority: 'High',
+        summary: 'Distribution main joint leak repaired by BWSSB maintenance crew.',
+        impact: 'Pipeline pressure restored and footpath cleared for pedestrian use.',
+        recommendedAction: 'Leak sealed and road edge inspected.',
+        requiredResources: ['BWSSB Water Maintenance Team'],
+        assignedTeam: 'BWSSB Water Maintenance Team',
+        estimatedResponseTime: 'Resolved',
+        status: 'Resolved',
+        createdBy: citizenUser._id,
+        assignedTo: officerUser._id,
+      });
+
+      await Task.create({
+        incidentId: inc4._id,
+        title: 'Isolate Valve & Seal BWSSB Pipeline Joint',
+        assignedTeam: 'BWSSB Water Maintenance Team',
+        status: 'Completed',
+        priority: 'High',
+        completedAt: new Date(),
+      });
+
+      await ActivityLog.create({
+        incidentId: inc4._id,
+        action: 'Complaint Resolved',
+        description: 'Hope Farm water pipeline leak repaired and verified. Resources released to Available.',
+      });
+
+      console.log('✅ 4 Initial Bengaluru civic complaints seeded.');
     }
   } catch (error) {
     console.error('❌ Error during data seeding:', error);

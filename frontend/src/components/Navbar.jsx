@@ -21,16 +21,16 @@ const Navbar = () => {
           </div>
           <div>
             <h1 className="font-extrabold text-lg text-white tracking-tight flex items-center gap-2">
-              OpsPilot <span className="text-cyan-400 text-xs px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-800/60 uppercase tracking-widest font-mono">AI v1.0</span>
+              CivicOps <span className="text-cyan-400 text-xs px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-800/60 uppercase tracking-widest font-mono">Bengaluru</span>
             </h1>
-            <p className="text-[10px] text-slate-400 font-mono tracking-wide">OPERATIONAL DISPATCH SYSTEM</p>
+            <p className="text-[10px] text-slate-400 font-mono tracking-wide">SMART CIVIC ISSUE RESOLUTION PLATFORM</p>
           </div>
         </div>
 
         {/* Live Status Pill */}
         <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs font-mono text-emerald-400">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          SYSTEM OPERATIONAL
+          BENGALURU CIVIC OPS ONLINE
         </div>
       </div>
 

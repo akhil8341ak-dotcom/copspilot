@@ -1,7 +1,7 @@
 {
-  "name": "opspilot-backend",
+  "name": "civicops-bengaluru-backend",
   "version": "1.0.0",
-  "description": "Backend API for OpsPilot AI Operational Management Platform",
+  "description": "Backend API for CivicOps Bengaluru Smart Civic Issue Reporting and Resolution Platform",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

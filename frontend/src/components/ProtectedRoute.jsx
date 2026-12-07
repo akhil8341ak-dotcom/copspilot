@@ -12,7 +12,7 @@ const ProtectedRoute = () => {
         <div className="w-12 h-12 rounded-xl bg-cyan-950 border border-cyan-800 flex items-center justify-center animate-spin">
           <Shield className="w-6 h-6" />
         </div>
-        <p className="text-sm tracking-widest uppercase animate-pulse">Initializing OpsPilot Command System...</p>
+        <p className="text-sm tracking-widest uppercase animate-pulse">Initializing CivicOps Bengaluru System...</p>
       </div>
     );
   }

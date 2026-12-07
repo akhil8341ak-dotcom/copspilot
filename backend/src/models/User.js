@@ -19,8 +19,8 @@ const UserSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['Operations Manager', 'Field Officer'],
-    default: 'Operations Manager',
+    enum: ['Citizen', 'Officer', 'Administrator', 'Operations Manager', 'Field Officer'],
+    default: 'Citizen',
   },
   createdAt: {
     type: Date,

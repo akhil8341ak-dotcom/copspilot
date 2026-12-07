@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../services/api';
+import { AuthContext } from '../context/AuthContext';
 import KpiCard from '../components/KpiCard';
 import StatusBadge from '../components/StatusBadge';
 import PriorityBadge from '../components/PriorityBadge';
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 
 const Dashboard = () => {
+  const { isCitizen, isOfficer } = useContext(AuthContext);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -30,7 +32,7 @@ const Dashboard = () => {
       setError('');
     } catch (err) {
       console.error('Failed to fetch dashboard data:', err);
-      setError('Could not connect to OpsPilot API server.');
+      setError(err.response?.data?.message || 'Could not connect to CivicOps Bengaluru API server.');
     } finally {
       setLoading(false);
     }
@@ -55,10 +57,13 @@ const Dashboard = () => {
 
   const { kpis, distributions, criticalAlerts, recentActivity } = data || {
     kpis: { totalIncidents: 0, criticalIncidents: 0, resourcesAssigned: 0, resourcesTotal: 0, activeWorkflows: 0 },
-    distributions: { severity: { Critical: 0, High: 0, Moderate: 0, Low: 0 }, status: { Open: 0, InProgress: 0, Resolved: 0 } },
+    distributions: { severity: { Critical: 0, High: 0, Moderate: 0, Low: 0 }, status: { Open: 0, Assigned: 0, InProgress: 0, Resolved: 0 } },
     criticalAlerts: [],
     recentActivity: [],
   };
+
+  const assignedCount = distributions.status.Assigned || 0;
+  const submittedCount = Math.max(0, (distributions.status.Open || 0) - assignedCount);
 
   return (
     <div className="space-y-6">
@@ -66,10 +71,14 @@ const Dashboard = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/60 pb-5">
         <div>
           <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2 font-mono">
-            COMMAND CENTER DASHBOARD
+            CIVICOPS BENGALURU DASHBOARD
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Real-Time AI Operational Dispatch & Tactical Resource Monitoring
+            {isCitizen
+              ? 'Report Bengaluru civic infrastructure issues and track your complaint resolution status'
+              : isOfficer
+              ? 'Manage your assigned Bengaluru civic complaints, field updates, and resolution tasks'
+              : 'Real-Time Bengaluru Civic Complaint Reporting, Officer Assignment & Resolution Tracking'}
           </p>
         </div>
 
@@ -87,7 +96,7 @@ const Dashboard = () => {
             className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2"
           >
             <PlusCircle className="w-4 h-4" />
-            Report New Incident
+            Report Civic Complaint
           </Link>
         </div>
       </div>
@@ -102,36 +111,36 @@ const Dashboard = () => {
       {/* 4 Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
-          title="Total Incidents"
+          title={isCitizen ? 'My Civic Complaints' : 'Total Civic Complaints'}
           value={kpis.totalIncidents}
           icon={AlertTriangle}
           color="cyan"
-          subtext="Logged in command database"
+          subtext="Logged in Bengaluru civic tracker"
         />
 
         <KpiCard
-          title="Critical Emergencies"
+          title="Critical Civic Issues"
           value={kpis.criticalIncidents}
           icon={Zap}
           color="red"
           alert={kpis.criticalIncidents > 0}
-          subtext="Requires immediate dispatch"
+          subtext="Requires urgent ward attention"
         />
 
         <KpiCard
-          title="Resources Assigned"
+          title="Municipal Units Active"
           value={`${kpis.resourcesAssigned} / ${kpis.resourcesTotal}`}
           icon={Truck}
           color="amber"
-          subtext="Fleet deployment capacity"
+          subtext="BBMP / BWSSB / BESCOM capacity"
         />
 
         <KpiCard
-          title="Active AI Workflows"
+          title="Active Field Tasks"
           value={kpis.activeWorkflows}
           icon={Workflow}
           color="indigo"
-          subtext="Tasks in active execution"
+          subtext="Civic tasks in progress"
         />
       </div>
 
@@ -203,13 +212,18 @@ const Dashboard = () => {
         <div className="glass-panel p-5 rounded-2xl border border-slate-800/80">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 font-mono mb-4 flex items-center gap-2">
             <Clock className="w-4 h-4 text-cyan-400" />
-            Operational Status Pipeline
+            Complaint Lifecycle Pipeline
           </h2>
 
-          <div className="grid grid-cols-3 gap-3 pt-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             <div className="p-4 rounded-xl bg-cyan-950/40 border border-cyan-800/50 text-center">
-              <span className="text-2xl font-black text-cyan-400 font-mono">{distributions.status.Open}</span>
-              <p className="text-[11px] font-semibold text-slate-300 uppercase mt-1">Open</p>
+              <span className="text-2xl font-black text-cyan-400 font-mono">{submittedCount}</span>
+              <p className="text-[11px] font-semibold text-slate-300 uppercase mt-1">Submitted</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-center">
+              <span className="text-2xl font-black text-indigo-400 font-mono">{assignedCount}</span>
+              <p className="text-[11px] font-semibold text-slate-300 uppercase mt-1">Assigned</p>
             </div>
 
             <div className="p-4 rounded-xl bg-amber-950/40 border border-amber-800/50 text-center">
@@ -224,7 +238,7 @@ const Dashboard = () => {
           </div>
 
           <div className="mt-4 p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
-            <span className="text-slate-400">Total System Throughput</span>
+            <span className="text-slate-400">Total Civic Complaints Tracked</span>
             <span className="font-mono text-cyan-400 font-bold">{kpis.totalIncidents} Managed</span>
           </div>
         </div>
@@ -237,16 +251,16 @@ const Dashboard = () => {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-white tracking-tight flex items-center gap-2 font-mono">
               <Zap className="w-4 h-4 text-red-500 animate-pulse" />
-              CRITICAL ALERTS & PRIORITY FEED
+              PRIORITY CIVIC COMPLAINTS
             </h2>
             <Link to="/incidents" className="text-xs text-cyan-400 hover:underline flex items-center gap-1">
-              View All Directory <ArrowRight className="w-3.5 h-3.5" />
+              View All Complaints <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {criticalAlerts.length === 0 ? (
             <div className="py-12 text-center text-slate-500 text-xs border border-dashed border-slate-800 rounded-xl">
-              No active Critical or High severity alerts at this time. All sectors nominal.
+              No active Critical or High priority civic complaints at this time.
             </div>
           ) : (
             <div className="space-y-3">
@@ -258,7 +272,7 @@ const Dashboard = () => {
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <PriorityBadge level={incident.severity} />
-                      <StatusBadge status={incident.status} />
+                      <StatusBadge status={incident.status} assignedTo={incident.assignedTo} />
                       <span className="text-xs text-slate-400 font-mono">{incident.location}</span>
                     </div>
                     <h3 className="text-sm font-bold text-slate-100">{incident.title}</h3>
@@ -269,7 +283,7 @@ const Dashboard = () => {
                     to={`/incidents/${incident._id}`}
                     className="px-3 py-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-800/80 text-xs font-semibold whitespace-nowrap text-center transition-all flex items-center gap-1 justify-center"
                   >
-                    Manage <ArrowRight className="w-3 h-3" />
+                    {isCitizen ? 'Track' : 'Manage'} <ArrowRight className="w-3 h-3" />
                   </Link>
                 </div>
               ))}

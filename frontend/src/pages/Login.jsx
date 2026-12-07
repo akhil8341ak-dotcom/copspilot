@@ -46,22 +46,25 @@ const Login = () => {
       <div className="absolute bottom-10 right-10 w-[300px] h-[300px] bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Brand Header */}
-      <div className="mb-8 text-center relative z-10">
+      <div className="mb-8 text-center relative z-10 max-w-md">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-600 to-indigo-600 shadow-xl shadow-cyan-500/20 mb-4 border border-cyan-400/30">
           <Shield className="w-8 h-8 text-white" />
         </div>
         <h1 className="text-3xl font-black tracking-tight text-white font-mono">
-          OpsPilot <span className="text-cyan-400">AI</span>
+          CivicOps <span className="text-cyan-400">Bengaluru</span>
         </h1>
-        <p className="text-sm text-slate-400 mt-1 font-mono">
-          OPERATIONAL COMMAND & AI DISPATCH PLATFORM
+        <p className="text-xs text-cyan-300/90 mt-1 font-mono uppercase tracking-wider">
+          Smart Civic Issue Reporting &amp; Resolution Platform
+        </p>
+        <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+          Report potholes, garbage overflow, water leaks, streetlight failures, and drainage issues across Bengaluru wards and track municipal resolution.
         </p>
       </div>
 
       {/* Login Card */}
       <div className="glass-panel w-full max-w-md p-8 rounded-3xl border border-slate-800 shadow-2xl relative z-10">
-        <h2 className="text-xl font-bold text-slate-100 mb-2">Access Command Center</h2>
-        <p className="text-xs text-slate-400 mb-6">Enter your authorized operational credentials to continue.</p>
+        <h2 className="text-xl font-bold text-slate-100 mb-2">Sign In to CivicOps</h2>
+        <p className="text-xs text-slate-400 mb-6">Enter your citizen, field officer, or administrator credentials to continue.</p>
 
         {error && (
           <div className="mb-5 p-3.5 rounded-xl bg-rose-950/80 border border-rose-800/80 text-rose-300 text-xs flex items-start gap-2.5">
@@ -73,7 +76,7 @@ const Login = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5 font-mono">
-              Operational Email
+              Email Address
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-500" />
@@ -82,7 +85,7 @@ const Login = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="commander@opspilot.ai"
+                placeholder="citizen@civicops.in"
                 className="w-full bg-slate-900/90 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
               />
             </div>
@@ -110,7 +113,7 @@ const Login = () => {
             disabled={submitting}
             className="w-full mt-2 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-cyan-500/25 transition-all duration-200 flex items-center justify-center gap-2 text-sm disabled:opacity-50"
           >
-            {submitting ? 'Authenticating...' : 'Sign In to Command Center'}
+            {submitting ? 'Authenticating...' : 'Sign In to CivicOps Bengaluru'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
@@ -118,25 +121,34 @@ const Login = () => {
         {/* Demo Fast Login Section */}
         <div className="mt-8 pt-6 border-t border-slate-800/80">
           <p className="text-xs font-mono text-slate-400 font-semibold mb-3 text-center uppercase tracking-wider">
-            ⚡ Quick Hackathon Reviewer Access
+            ⚡ Quick Demo Access by Role
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             <button
-              onClick={() => handleDemoClick('Operations Manager')}
+              onClick={() => handleDemoClick('Citizen')}
               disabled={submitting}
-              className="px-3 py-2.5 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-800/80 text-cyan-300 text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-center"
+              className="px-2.5 py-2.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800/80 text-emerald-300 text-xs font-medium transition-all flex items-center justify-center gap-1 text-center"
             >
-              <Zap className="w-3.5 h-3.5 text-cyan-400" />
-              Demo Manager
+              <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+              Citizen
             </button>
 
             <button
-              onClick={() => handleDemoClick('Field Officer')}
+              onClick={() => handleDemoClick('Officer')}
               disabled={submitting}
-              className="px-3 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-800/80 text-indigo-300 text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-center"
+              className="px-2.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-800/80 text-indigo-300 text-xs font-medium transition-all flex items-center justify-center gap-1 text-center"
             >
               <UserCheck className="w-3.5 h-3.5 text-indigo-400" />
-              Demo Officer
+              Officer
+            </button>
+
+            <button
+              onClick={() => handleDemoClick('Administrator')}
+              disabled={submitting}
+              className="px-2.5 py-2.5 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-800/80 text-cyan-300 text-xs font-medium transition-all flex items-center justify-center gap-1 text-center"
+            >
+              <Zap className="w-3.5 h-3.5 text-cyan-400" />
+              Admin
             </button>
           </div>
         </div>
@@ -145,7 +157,7 @@ const Login = () => {
           <p className="text-xs text-slate-400">
             Don't have an account?{' '}
             <Link to="/register" className="text-cyan-400 hover:underline font-semibold">
-              Register Officer
+              Create Account
             </Link>
           </p>
         </div>

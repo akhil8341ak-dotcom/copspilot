@@ -36,8 +36,15 @@ export const AuthProvider = ({ children }) => {
     return userData;
   };
 
-  const demoLogin = async (role = 'Operations Manager') => {
-    const email = role === 'Operations Manager' ? 'manager@opspilot.ai' : 'officer@opspilot.ai';
+  const demoLogin = async (role = 'Citizen') => {
+    const emailMap = {
+      Administrator: 'admin@civicops.in',
+      'Operations Manager': 'admin@civicops.in',
+      Officer: 'officer@civicops.in',
+      'Field Officer': 'officer@civicops.in',
+      Citizen: 'citizen@civicops.in',
+    };
+    const email = emailMap[role] || 'citizen@civicops.in';
     return await login(email, 'password123');
   };
 
@@ -46,8 +53,12 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('opspilot_user');
   };
 
+  const isAdmin = user ? ['Administrator', 'Operations Manager'].includes(user.role) : false;
+  const isOfficer = user ? ['Officer', 'Field Officer'].includes(user.role) : false;
+  const isCitizen = user ? user.role === 'Citizen' : false;
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, demoLogin, logout }}>
+    <AuthContext.Provider value={{ user, loading, isAdmin, isOfficer, isCitizen, login, register, demoLogin, logout }}>
       {children}
     </AuthContext.Provider>
   );

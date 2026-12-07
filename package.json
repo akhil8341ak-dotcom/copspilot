@@ -1,7 +1,7 @@
 {
-  "name": "opspilot-ai",
+  "name": "civicops-bengaluru",
   "version": "1.0.0",
-  "description": "OpsPilot AI - Operational Command Center & AI Incident Dispatch Platform",
+  "description": "CivicOps Bengaluru - Smart Civic Issue Reporting and Resolution Platform",
   "private": true,
   "workspaces": [
     "backend",

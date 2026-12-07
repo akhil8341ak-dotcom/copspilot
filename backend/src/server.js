@@ -26,7 +26,7 @@ app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'online',
-    system: 'OpsPilot AI Command Platform',
+    system: 'CivicOps Bengaluru Smart Civic Issue Platform',
     timestamp: new Date().toISOString(),
   });
 });
@@ -70,7 +70,7 @@ const PORT = process.env.PORT || 5000;
 // Initialize Express Server & Connect DB in parallel
 const server = app.listen(PORT, async () => {
   console.log(`=======================================================`);
-  console.log(`🚀 OpsPilot AI Command Backend Server is Running!`);
+  console.log(`🚀 CivicOps Bengaluru Backend Server is Running!`);
   console.log(`🌐 Port: http://localhost:${PORT}`);
   console.log(`📡 Health Check: http://localhost:${PORT}/api/health`);
   console.log(`=======================================================`);

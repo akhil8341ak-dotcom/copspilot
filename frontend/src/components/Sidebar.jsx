@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, AlertTriangle, PlusCircle, Truck, Shield, Radio, ChevronRight } from 'lucide-react';
+import { AuthContext } from '../context/AuthContext';
+import { LayoutDashboard, AlertTriangle, PlusCircle, Truck, Radio, ChevronRight } from 'lucide-react';
 
 const Sidebar = () => {
+  const { isCitizen, isAdmin } = useContext(AuthContext);
+
   const navItems = [
-    { path: '/dashboard', label: 'Command Dashboard', icon: LayoutDashboard },
-    { path: '/incidents', label: 'Incidents Directory', icon: AlertTriangle },
-    { path: '/report', label: 'Report Incident', icon: PlusCircle, highlight: true },
-    { path: '/resources', label: 'Resource Fleet', icon: Truck },
+    { path: '/dashboard', label: 'Civic Dashboard', icon: LayoutDashboard },
+    { path: '/incidents', label: isCitizen ? 'My Complaints' : 'Civic Complaints', icon: AlertTriangle },
+    { path: '/report', label: 'Report Civic Issue', icon: PlusCircle, highlight: true },
+    ...(!isCitizen ? [{ path: '/resources', label: isAdmin ? 'Civic Units & Crews' : 'Field Units', icon: Truck }] : []),
   ];
 
   return (
@@ -45,26 +48,26 @@ const Sidebar = () => {
           </nav>
         </div>
 
-        {/* Live Command Radar Widget */}
+        {/* Live Civic Triage Widget */}
         <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-mono font-semibold text-slate-300 flex items-center gap-1.5">
               <Radio className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-              AI RADAR ACTIVE
+              CIVIC TRIAGE ACTIVE
             </span>
             <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/60">
               READY
             </span>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Gemini 2.5 Flash operational parser ready for unstructured incident intake.
+            AI complaint intake active for Bengaluru ward roads, waste, water, lighting, and drainage issues.
           </p>
         </div>
       </div>
 
       <div className="pt-4 border-t border-slate-800/60 text-center">
         <p className="text-[10px] font-mono text-slate-500">
-          OpsPilot AI &bull; Hackathon Edition
+          CivicOps Bengaluru &bull; Smart Civic Ops
         </p>
       </div>
     </aside>

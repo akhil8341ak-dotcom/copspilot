@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import API from '../services/api';
+import { AuthContext } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
-import { Truck, Radio, Wrench, ShieldCheck, RefreshCw, Plus, CheckCircle, AlertCircle } from 'lucide-react';
+import { Truck, Plus } from 'lucide-react';
 
 const Resources = () => {
+  const { isAdmin, isCitizen } = useContext(AuthContext);
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -12,9 +14,14 @@ const Resources = () => {
   // New resource modal state
   const [showAddModal, setShowAddModal] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newType, setNewType] = useState('Ground Response');
+  const [newType, setNewType] = useState('Road Maintenance');
 
   const fetchResources = async () => {
+    if (isCitizen) {
+      setLoading(false);
+      setError('Access restricted: Municipal fleet management is available only to Civic Officers and Administrators.');
+      return;
+    }
     try {
       setLoading(true);
       const res = await API.get('/resources');
@@ -22,7 +29,7 @@ const Resources = () => {
       setError('');
     } catch (err) {
       console.error('Failed to fetch resources:', err);
-      setError('Could not connect to resource fleet database.');
+      setError(err.response?.data?.message || 'Could not connect to municipal fleet database.');
     } finally {
       setLoading(false);
     }
@@ -30,7 +37,7 @@ const Resources = () => {
 
   useEffect(() => {
     fetchResources();
-  }, []);
+  }, [isCitizen]);
 
   const handleStatusToggle = async (resource, newStatus) => {
     try {
@@ -63,20 +70,22 @@ const Resources = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/60 pb-5">
         <div>
           <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2 font-mono">
-            RESOURCE FLEET MANAGEMENT
+            MUNICIPAL UNITS &amp; CREW FLEET
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Tactical Asset Inventory, Fleet Readiness & Operational Status Control
+            Bengaluru Civic Response Units, Readiness &amp; Deployment Status
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          Register New Resource
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2 self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            Register Municipal Unit
+          </button>
+        )}
       </div>
 
       {error && (
@@ -113,9 +122,9 @@ const Resources = () => {
 
                 {res.assignedIncident && (
                   <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-mono space-y-1">
-                    <span className="text-slate-500 block">Assigned Incident:</span>
+                    <span className="text-slate-500 block">Assigned Complaint:</span>
                     <span className="text-cyan-400 font-semibold line-clamp-1">
-                      {res.assignedIncident.title || 'Incident #' + res.assignedIncident.slice(-6)}
+                      {res.assignedIncident.title || 'Complaint #' + res.assignedIncident.slice(-6)}
                     </span>
                   </div>
                 )}
@@ -173,34 +182,34 @@ const Resources = () => {
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="glass-panel max-w-md w-full rounded-3xl border border-slate-800 p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-mono">Register New Fleet Resource</h3>
+            <h3 className="text-lg font-bold text-white font-mono">Register New Municipal Unit</h3>
 
             <form onSubmit={handleCreateResource} className="space-y-4">
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Resource Name</label>
+                <label className="block text-xs font-mono text-slate-400 mb-1">Unit Name</label>
                 <input
                   type="text"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Rescue Helicopter Unit 2"
+                  placeholder="e.g. BBMP Ward 142 Road Crew"
                   className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-100 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Category Type</label>
+                <label className="block text-xs font-mono text-slate-400 mb-1">Department / Category</label>
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value)}
                   className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-100 font-mono"
                 >
-                  <option value="Ground Response">Ground Response</option>
-                  <option value="Medical">Medical</option>
-                  <option value="Transport">Transport</option>
-                  <option value="Telecom">Telecom</option>
-                  <option value="Rescue">Rescue</option>
-                  <option value="Surveillance">Surveillance</option>
+                  <option value="Road Maintenance">Road Maintenance</option>
+                  <option value="Sanitation">Sanitation</option>
+                  <option value="Water Supply">Water Supply</option>
+                  <option value="Electrical">Electrical</option>
+                  <option value="Drainage">Drainage</option>
+                  <option value="Inspection">Inspection</option>
                 </select>
               </div>
 

@@ -26,6 +26,14 @@ const registerUser = async (req, res, next) => {
       return res.status(400).json({ message: 'User already exists with this email' });
     }
 
+    const allowedRegistrationRoles = ['Citizen', 'Officer'];
+    const requestedRole = role || 'Citizen';
+    if (!allowedRegistrationRoles.includes(requestedRole)) {
+      return res.status(403).json({
+        message: 'Self-registration is permitted only for Citizen or Officer accounts',
+      });
+    }
+
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -33,7 +41,7 @@ const registerUser = async (req, res, next) => {
       name,
       email: email.toLowerCase(),
       password: hashedPassword,
-      role: role || 'Operations Manager',
+      role: requestedRole,
     });
 
     if (user) {
@@ -93,8 +101,25 @@ const getMe = async (req, res, next) => {
   }
 };
 
+// @desc    Get list of civic officers for complaint assignment
+// @route   GET /api/auth/officers
+// @access  Private (Administrator only)
+const getOfficers = async (req, res, next) => {
+  try {
+    const officers = await User.find({
+      role: { $in: ['Officer', 'Field Officer'] },
+    })
+      .select('_id name email role')
+      .sort({ name: 1 });
+    res.json(officers);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   registerUser,
   loginUser,
   getMe,
+  getOfficers,
 };

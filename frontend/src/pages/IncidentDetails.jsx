@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import API from '../services/api';
+import { AuthContext } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import PriorityBadge from '../components/PriorityBadge';
 import {
@@ -23,11 +24,14 @@ import {
 const IncidentDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isAdmin, isOfficer } = useContext(AuthContext);
 
   const [data, setData] = useState(null);
+  const [officers, setOfficers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [assigningOfficer, setAssigningOfficer] = useState(false);
   const [generatingReport, setGeneratingReport] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportContent, setReportContent] = useState('');
@@ -40,9 +44,17 @@ const IncidentDetails = () => {
       if (res.data.incident?.aiReport) {
         setReportContent(res.data.incident.aiReport);
       }
+      if (isAdmin) {
+        try {
+          const officersRes = await API.get('/auth/officers');
+          setOfficers(officersRes.data);
+        } catch (officerErr) {
+          console.error('Could not fetch officers:', officerErr);
+        }
+      }
     } catch (err) {
-      console.error('Failed to load incident details:', err);
-      setError('Could not load incident file from server.');
+      console.error('Failed to load civic complaint details:', err);
+      setError(err.response?.data?.message || 'Could not load civic complaint record from server.');
     } finally {
       setLoading(false);
     }
@@ -50,7 +62,7 @@ const IncidentDetails = () => {
 
   useEffect(() => {
     fetchDetails();
-  }, [id]);
+  }, [id, isAdmin]);
 
   const handleStatusChange = async (newStatus) => {
     try {
@@ -59,8 +71,22 @@ const IncidentDetails = () => {
       await fetchDetails();
     } catch (err) {
       console.error('Failed to update status:', err);
+      alert(err.response?.data?.message || 'Failed to update complaint status.');
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handleAssignOfficer = async (officerId) => {
+    try {
+      setAssigningOfficer(true);
+      await API.put(`/incidents/${id}/assign`, { officerId: officerId || null });
+      await fetchDetails();
+    } catch (err) {
+      console.error('Failed to assign officer:', err);
+      alert(err.response?.data?.message || 'Failed to assign officer.');
+    } finally {
+      setAssigningOfficer(false);
     }
   };
 
@@ -73,6 +99,7 @@ const IncidentDetails = () => {
       await fetchDetails();
     } catch (err) {
       console.error('Report generation error:', err);
+      alert(err.response?.data?.message || 'Failed to generate resolution report.');
     } finally {
       setGeneratingReport(false);
     }
@@ -83,7 +110,7 @@ const IncidentDetails = () => {
       <div className="p-12 flex items-center justify-center min-h-[60vh] text-cyan-400 font-mono text-xs">
         <div className="flex flex-col items-center gap-3">
           <Activity className="w-8 h-8 animate-spin" />
-          <p className="animate-pulse">Loading Operational Incident File #{id.slice(-6)}...</p>
+          <p className="animate-pulse">Loading Civic Complaint Record #{id.slice(-6)}...</p>
         </div>
       </div>
     );
@@ -93,19 +120,20 @@ const IncidentDetails = () => {
     return (
       <div className="glass-panel p-8 rounded-2xl border border-slate-800 text-center space-y-4">
         <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto" />
-        <h2 className="text-lg font-bold text-white">Incident File Not Found</h2>
+        <h2 className="text-lg font-bold text-white">Civic Complaint Not Accessible</h2>
         <p className="text-xs text-slate-400">{error || 'Requested record does not exist.'}</p>
         <button
           onClick={() => navigate('/incidents')}
           className="px-4 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 font-bold"
         >
-          Return to Directory
+          Return to Complaints Directory
         </button>
       </div>
     );
   }
 
   const { incident, tasks, activityLogs, assignedResources } = data;
+  const canManage = isAdmin || isOfficer;
 
   return (
     <div className="space-y-6">
@@ -120,7 +148,7 @@ const IncidentDetails = () => {
           </Link>
           <div>
             <div className="flex items-center gap-2 font-mono text-xs text-slate-400">
-              <span>INCIDENT RECORD</span>
+              <span>CIVIC COMPLAINT RECORD</span>
               <span>&bull;</span>
               <span className="text-cyan-400">#{incident._id.slice(-6).toUpperCase()}</span>
             </div>
@@ -130,48 +158,76 @@ const IncidentDetails = () => {
 
         {/* Action Controls */}
         <div className="flex items-center gap-3 flex-wrap">
-          {/* Status Change Dropdown */}
-          <div className="flex items-center gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono">
-            <span className="text-slate-400 uppercase">Status:</span>
-            <select
-              value={incident.status}
-              disabled={updatingStatus}
-              onChange={(e) => handleStatusChange(e.target.value)}
-              className="bg-transparent text-slate-100 font-bold focus:outline-none cursor-pointer"
-            >
-              <option value="Open" className="bg-slate-900 text-cyan-400">Open</option>
-              <option value="In Progress" className="bg-slate-900 text-amber-400">In Progress</option>
-              <option value="Resolved" className="bg-slate-900 text-emerald-400">Resolved</option>
-            </select>
-          </div>
+          {/* Administrator Officer Assignment */}
+          {isAdmin && (
+            <div className="flex items-center gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono">
+              <span className="text-slate-400 uppercase">Officer:</span>
+              <select
+                value={incident.assignedTo?._id || ''}
+                disabled={assigningOfficer}
+                onChange={(e) => handleAssignOfficer(e.target.value)}
+                className="bg-transparent text-cyan-300 font-bold focus:outline-none cursor-pointer"
+              >
+                <option value="" className="bg-slate-900 text-slate-400">Unassigned</option>
+                {officers.map((officer) => (
+                  <option key={officer._id} value={officer._id} className="bg-slate-900 text-slate-100">
+                    {officer.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-          {/* Command Report Button */}
-          <button
-            onClick={handleGenerateReport}
-            disabled={generatingReport}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2 disabled:opacity-50"
-          >
-            <Sparkles className="w-4 h-4 text-cyan-300" />
-            {generatingReport ? 'Generating Report...' : 'Generate AI Command Report'}
-          </button>
+          {/* Status Change Dropdown (Officers & Admins) or Badge (Citizens) */}
+          {canManage ? (
+            <div className="flex items-center gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono">
+              <span className="text-slate-400 uppercase">Status:</span>
+              <select
+                value={incident.status}
+                disabled={updatingStatus}
+                onChange={(e) => handleStatusChange(e.target.value)}
+                className="bg-transparent text-slate-100 font-bold focus:outline-none cursor-pointer"
+              >
+                <option value="Open" className="bg-slate-900 text-cyan-400">
+                  {incident.assignedTo ? 'Assigned' : 'Submitted'}
+                </option>
+                <option value="In Progress" className="bg-slate-900 text-amber-400">In Progress</option>
+                <option value="Resolved" className="bg-slate-900 text-emerald-400">Resolved</option>
+              </select>
+            </div>
+          ) : (
+            <StatusBadge status={incident.status} assignedTo={incident.assignedTo} />
+          )}
+
+          {/* Civic Resolution Report Button (Officers & Admins) */}
+          {canManage && (
+            <button
+              onClick={handleGenerateReport}
+              disabled={generatingReport}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2 disabled:opacity-50"
+            >
+              <Sparkles className="w-4 h-4 text-cyan-300" />
+              {generatingReport ? 'Generating Report...' : 'Generate Resolution Report'}
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Side-by-Side View: Original Incident vs Gemini AI Assessment */}
+      {/* Side-by-Side View: Original Civic Complaint vs AI Assessment */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Panel 1: Original Incident Report */}
+        {/* Panel 1: Original Civic Complaint */}
         <div className="glass-panel p-6 rounded-2xl border border-slate-800/80 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 font-mono flex items-center gap-2">
               <FileText className="w-4 h-4 text-slate-400" />
-              Original Incident Intake
+              Original Civic Complaint
             </h2>
-            <StatusBadge status={incident.status} />
+            <StatusBadge status={incident.status} assignedTo={incident.assignedTo} />
           </div>
 
           <div className="space-y-3 text-xs">
             <div>
-              <p className="text-[10px] font-mono font-semibold uppercase text-slate-500">Location / Sector</p>
+              <p className="text-[10px] font-mono font-semibold uppercase text-slate-500">Bengaluru Location / Ward</p>
               <p className="text-slate-200 font-mono flex items-center gap-1.5 mt-0.5">
                 <MapPin className="w-3.5 h-3.5 text-slate-400" />
                 {incident.location}
@@ -179,25 +235,27 @@ const IncidentDetails = () => {
             </div>
 
             <div>
-              <p className="text-[10px] font-mono font-semibold uppercase text-slate-500">Reported Category & Type</p>
-              <p className="text-slate-200 font-mono mt-0.5">{incident.type} &bull; {incident.category}</p>
+              <p className="text-[10px] font-mono font-semibold uppercase text-slate-500">Civic Category &amp; Assigned Officer</p>
+              <p className="text-slate-200 font-mono mt-0.5">
+                {incident.category || incident.type} &bull; {incident.assignedTo?.name ? `Officer: ${incident.assignedTo.name}` : 'Awaiting Officer Assignment'}
+              </p>
             </div>
 
             <div>
-              <p className="text-[10px] font-mono font-semibold uppercase text-slate-500">Full Description</p>
+              <p className="text-[10px] font-mono font-semibold uppercase text-slate-500">Complaint Description</p>
               <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 leading-relaxed font-sans mt-1">
                 {incident.description}
               </div>
             </div>
 
             <div className="pt-2 flex items-center justify-between text-[11px] font-mono text-slate-500 border-t border-slate-800/60">
-              <span>Reported By: {incident.createdBy?.name || 'System Dispatch'}</span>
+              <span>Reported By: {incident.createdBy?.name || 'Bengaluru Resident'}</span>
               <span>{new Date(incident.createdAt).toLocaleString()}</span>
             </div>
           </div>
         </div>
 
-        {/* Panel 2: Gemini AI Operational Assessment */}
+        {/* Panel 2: AI Civic Triage Assessment */}
         <div className="glass-panel p-6 rounded-2xl border border-cyan-900/40 bg-cyan-950/10 space-y-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
             <Bot className="w-32 h-32 text-cyan-400" />
@@ -206,7 +264,7 @@ const IncidentDetails = () => {
           <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-cyan-400 font-mono flex items-center gap-2">
               <Bot className="w-4 h-4 text-cyan-400" />
-              Gemini AI Structured Assessment
+              AI Civic Triage Assessment
             </h2>
             <PriorityBadge level={incident.severity} />
           </div>
@@ -280,7 +338,7 @@ const IncidentDetails = () => {
           </h2>
 
           {tasks.length === 0 ? (
-            <p className="text-xs text-slate-500">No active tasks dispatched for this incident.</p>
+            <p className="text-xs text-slate-500">No active tasks dispatched for this civic complaint.</p>
           ) : (
             <div className="space-y-2.5">
               {tasks.map((task) => (
@@ -312,7 +370,7 @@ const IncidentDetails = () => {
 
           {assignedResources.length === 0 ? (
             <div className="p-4 rounded-xl bg-slate-900/40 border border-slate-800 text-xs text-slate-500">
-              No specific resources currently reserved for this incident.
+              No specific municipal units currently reserved for this civic complaint.
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -337,7 +395,7 @@ const IncidentDetails = () => {
       <div className="glass-panel p-6 rounded-2xl border border-slate-800/80 space-y-4">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 font-mono flex items-center gap-2">
           <Activity className="w-4 h-4 text-cyan-400" />
-          Incident Activity Audit Trail
+          Complaint Activity Audit Trail
         </h2>
 
         <div className="space-y-2 font-mono text-xs">
@@ -362,7 +420,7 @@ const IncidentDetails = () => {
             <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
               <div className="flex items-center gap-2 text-cyan-400 font-mono font-bold text-sm">
                 <Sparkles className="w-5 h-5" />
-                EXECUTIVE AI COMMAND REPORT
+                CIVICOPS BENGALURU RESOLUTION REPORT
               </div>
               <button
                 onClick={() => setShowReportModal(false)}
